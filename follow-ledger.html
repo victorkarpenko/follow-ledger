@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow Ledger</title>
+<style>
+:root{--bg:#f6f6f4;--surface:#fff;--surface2:#f0f0ed;--text:#1b1b1a;--muted:#6b6b66;--border:#e3e3de;--accent:#c13584;--accent-soft:#fbe9f3;--pos:#1f8a4c;--pos-soft:#e5f4ea;--neg:#c0392b;--neg-soft:#fbe8e6;--warn:#8a5f00;--warn-soft:#fdf3dc;--radius:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#121211;--surface:#1c1c1b;--surface2:#262624;--text:#ececea;--muted:#9a9a94;--border:#30302e;--accent:#e86bb4;--accent-soft:#3a1f2f;--pos:#4cc47f;--pos-soft:#1a3324;--neg:#ff7b6b;--neg-soft:#3a1f1c;--warn:#e0b44a;--warn-soft:#352b14}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+header h1{font-size:20px;margin:0;flex:1;min-width:180px}
+header h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn.danger{color:var(--neg)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border);margin-bottom:20px;scrollbar-width:none}
+nav.tabs button{border:0;background:none;padding:10px 12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+nav.tabs button.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;cursor:pointer;text-align:left}
+.stat:hover{border-color:var(--accent)}
+.stat .n{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--muted);font-size:13px}
+.delta{font-size:13px;font-weight:600;margin-left:6px}
+.delta.pos{color:var(--pos)}.delta.neg{color:var(--neg)}
+h2{font-size:17px;margin:24px 0 10px}
+h3{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.muted{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--surface2)}
+.pill.pos{background:var(--pos-soft);color:var(--pos)}.pill.neg{background:var(--neg-soft);color:var(--neg)}.pill.acc{background:var(--accent-soft);color:var(--accent)}
+ul.users{list-style:none;margin:0;padding:0}
+ul.users li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border)}
+ul.users li:first-child{border-top:0}
+.av{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.who{display:flex;flex-direction:column;min-width:0;flex:1}
+.who a{text-decoration:none;font-weight:550;overflow:hidden;text-overflow:ellipsis}
+.who a:hover{text-decoration:underline}
+.meta{font-size:12px;color:var(--muted)}
+.tag{font-size:12px;flex:none}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar input[type=search]{flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+select{padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.segs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.segs button{border:1px solid var(--border);background:var(--surface);border-radius:99px;padding:6px 12px;cursor:pointer;font-size:14px}
+.segs button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.segs button .c{opacity:.65;margin-left:4px;font-variant-numeric:tabular-nums}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:14px;margin:12px 0}
+.hint{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+.empty{text-align:center;padding:30px 16px;color:var(--muted)}
+.drop{border:2px dashed var(--border);border-radius:16px;padding:36px 20px;text-align:center;background:var(--surface)}
+.drop h2{margin-top:0}
+ol.steps{text-align:left;max-width:620px;margin:18px auto 0;padding-left:22px}
+ol.steps li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--border);vertical-align:middle}
+th{color:var(--muted);font-weight:500;border-top:0}
+td.num{font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+input[type=date]{padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.overlay{position:fixed;inset:0;background:color-mix(in srgb,var(--accent) 18%,transparent);display:none;place-items:center;z-index:20;pointer-events:none}
+.overlay.on{display:grid}
+.overlay div{background:var(--surface);padding:24px 32px;border-radius:16px;font-weight:600;box-shadow:0 10px 40px #0003}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;max-width:calc(100% - 32px);z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.banner{background:var(--accent-soft);color:var(--accent);border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner span{flex:1}
+.more{margin-top:8px}
+footer{margin-top:40px;font-size:13px;color:var(--muted);text-align:center}
+.cmp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Follow Ledger <small id="sub">Підписники й підписки за знімками експорту</small></h1>
+    <button class="btn primary" data-action="pick">+ Додати експорт</button>
+  </header>
+  <div id="banner"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="main"></main>
+  <footer>Усе працює локально в цьому браузері: файли ніде не завантажуються, дані зберігаються тут же (IndexedDB).</footer>
+</div>
+<input type="file" id="file" accept=".zip,.json" multiple hidden>
+<input type="file" id="backupFile" accept=".json" hidden>
+<div class="overlay" id="overlay"><div>Відпусти файл, щоб додати знімок</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DF = new Intl.DateTimeFormat('uk-UA', {day:'numeric', month:'short', year:'numeric'});
+const DFL = new Intl.DateTimeFormat('uk-UA', {day:'numeric', month:'long', year:'numeric'});
+const fmtTs = t => t ? DF.format(new Date(t * 1000)) : '';
+const fmtDay = iso => DFL.format(new Date(iso + 'T12:00:00'));
+const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const nf = new Intl.NumberFormat('uk-UA');
+const keys = o => Object.keys(o);
+const minus = (a, b) => keys(a).filter(k => !(k in b));
+
+/* ---------- storage ---------- */
+const DB = {
+  db: null,
+  async open() {
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('follow-ledger', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('snaps', {keyPath: 'id'});
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    } catch (e) { this.db = null; }
+  },
+  req(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  store(mode) { return this.db.transaction('snaps', mode).objectStore('snaps'); },
+  async all() { return this.db ? this.req(this.store('readonly').getAll()) : []; },
+  async put(s) { if (this.db) await this.req(this.store('readwrite').put(s)); },
+  async del(id) { if (this.db) await this.req(this.store('readwrite').delete(id)); },
+};
+
+/* ---------- state ---------- */
+const S = {snaps: [], saved: [], demo: false, tab: 'overview', seg: 'notBack', q: '', sort: 'new', cmpFrom: null, cmpTo: null, hType: 'all', hq: ''};
+const sortSnaps = () => S.snaps.sort((a, b) => a.date.localeCompare(b.date) || a.importedAt - b.importedAt);
+const latest = () => S.snaps[S.snaps.length - 1];
+const prevSnap = () => S.snaps[S.snaps.length - 2];
+
+/* ---------- zip reader (reads only needed parts, works with big archives) ---------- */
+async function openZip(file) {
+  const rd = async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer());
+  const size = file.size;
+  const tail = await rd(Math.max(0, size - 65557 - 20), size);
+  const tv = new DataView(tail.buffer);
+  let e = -1;
+  for (let i = tail.length - 22; i >= 0; i--) if (tv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Файл не схожий на ZIP-архів');
+  let count = tv.getUint16(e + 10, true), cdSize = tv.getUint32(e + 12, true), cdOff = tv.getUint32(e + 16, true);
+  if (cdOff === 0xffffffff || count === 0xffff || cdSize === 0xffffffff) {
+    const loc = e - 20;
+    if (loc >= 0 && tv.getUint32(loc, true) === 0x07064b50) {
+      const zo = Number(tv.getBigUint64(loc + 8, true));
+      const z = await rd(zo, zo + 56), zv = new DataView(z.buffer);
+      count = Number(zv.getBigUint64(32, true)); cdSize = Number(zv.getBigUint64(40, true)); cdOff = Number(zv.getBigUint64(48, true));
+    }
+  }
+  const cd = await rd(cdOff, cdOff + cdSize), v = new DataView(cd.buffer), dec = new TextDecoder();
+  const entries = [];
+  let p = 0;
+  for (let i = 0; i < count && p + 46 <= cd.length; i++) {
+    if (v.getUint32(p, true) !== 0x02014b50) break;
+    const method = v.getUint16(p + 10, true), time = v.getUint16(p + 12, true), date = v.getUint16(p + 14, true);
+    let csize = v.getUint32(p + 20, true), usize = v.getUint32(p + 24, true);
+    const nl = v.getUint16(p + 28, true), el = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true);
+    let off = v.getUint32(p + 42, true);
+    const name = dec.decode(cd.subarray(p + 46, p + 46 + nl));
+    for (let x = p + 46 + nl, xe = x + el; x + 4 <= xe;) {
+      const id = v.getUint16(x, true), sz = v.getUint16(x + 2, true);
+      if (id === 1) {
+        let q = x + 4;
+        if (usize === 0xffffffff) { usize = Number(v.getBigUint64(q, true)); q += 8; }
+        if (csize === 0xffffffff) { csize = Number(v.getBigUint64(q, true)); q += 8; }
+        if (off === 0xffffffff) off = Number(v.getBigUint64(q, true));
+      }
+      x += 4 + sz;
+    }
+    const mtime = new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2);
+    entries.push({name, method, csize, off, mtime});
+    p += 46 + nl + el + cl;
+  }
+  async function text(en) {
+    const h = await rd(en.off, en.off + 30), hv = new DataView(h.buffer);
+    const start = en.off + 30 + hv.getUint16(26, true) + hv.getUint16(28, true);
+    const blob = file.slice(start, start + en.csize);
+    if (en.method === 0) return blob.text();
+    if (en.method === 8) return new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    throw new Error('Непідтримуваний тип стиснення в архіві');
+  }
+  return {entries, text};
+}
+
+/* ---------- Instagram export parsing ---------- */
+function kindOf(path) {
+  const b = path.split('/').pop().toLowerCase();
+  if (/^followers(_\d+)?\.json$/.test(b)) return 'followers';
+  if (/^following(_\d+)?\.json$/.test(b)) return 'following';
+  if (b === 'pending_follow_requests.json') return 'pending';
+  if (/^recently_unfollowed_(profiles|accounts)\.json$/.test(b)) return 'unfollowedByMe';
+  return null;
+}
+const isHtmlExport = path => /(^|\/)(followers(_\d+)?|following)\.html$/i.test(path);
+
+function extractUsers(json) {
+  let arr = Array.isArray(json) ? json : null;
+  if (!arr && json && typeof json === 'object') for (const v of Object.values(json)) if (Array.isArray(v)) { arr = v; break; }
+  const out = [];
+  for (const it of arr || []) {
+    if (!it || typeof it !== 'object') continue;
+    const s = (it.string_list_data && it.string_list_data[0]) || {};
+    let u = String(s.value || it.title || '').trim();
+    if (!u && s.href) { const m = String(s.href).match(/instagram\.com\/(?:_u\/)?([^\/?#]+)/i); if (m) u = m[1]; }
+    u = u.replace(/^@/, '').toLowerCase();
+    if (u) out.push({u, t: Number(s.timestamp) || 0});
+  }
+  return out;
+}
+
+function hashSnap(s) {
+  const str = keys(s.followers).sort().join(',') + '|' + keys(s.following).sort().join(',');
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36) + ':' + str.length;
+}
+
+function buildSnap(sources, meta) {
+  const snap = {followers: {}, following: {}, pending: {}, unfollowedByMe: {}};
+  const got = new Set();
+  for (const {name, text} of sources) {
+    const k = kindOf(name);
+    if (!k) continue;
+    let json;
+    try { json = JSON.parse(text); } catch { continue; }
+    for (const {u, t} of extractUsers(json)) snap[k][u] = t;
+    got.add(k);
+  }
+  if (!got.has('followers') && !got.has('following')) return null;
+  return Object.assign(snap, {
+    id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    importedAt: Date.now(),
+    date: meta.date, account: meta.account || '', source: meta.source || '',
+    partial: !(got.has('followers') && got.has('following')),
+    hash: hashSnap(snap),
+  });
+}
+
+async function readZip(file) {
+  const zip = await openZip(file);
+  const wanted = zip.entries.filter(e => kindOf(e.name));
+  if (!wanted.length) {
+    if (zip.entries.some(e => isHtmlExport(e.name))) throw new Error('Це експорт у форматі HTML. Замов експорт ще раз і вибери формат JSON.');
+    throw new Error('В архіві немає файлів followers/following. Перевір, що в експорті є розділ «Підписники та підписки».');
+  }
+  const sources = [];
+  for (const e of wanted) sources.push({name: e.name, text: await zip.text(e)});
+  const m = file.name.match(/instagram-(.+?)-(\d{4}-\d{2}-\d{2})/i);
+  const mt = wanted.reduce((a, e) => (e.mtime > a ? e.mtime : a), new Date(0));
+  return {sources, meta: {
+    account: m ? m[1] : '',
+    date: m ? m[2] : (mt.getFullYear() > 2000 ? isoOf(mt) : isoOf(new Date())),
+    source: file.name,
+  }};
+}
+
+async function readJsonFiles(files) {
+  const rel = files.filter(f => kindOf(f.name));
+  if (!rel.length) throw new Error('Серед вибраних JSON-файлів немає followers_*.json чи following.json.');
+  const sources = [];
+  for (const f of rel) sources.push({name: f.name, text: await f.text()});
+  const mt = Math.max(...rel.map(f => f.lastModified || Date.now()));
+  return {sources, meta: {date: isoOf(new Date(mt)), source: rel.map(f => f.name).join(', ')}};
+}
+
+async function addSnapshot({sources, meta}) {
+  const snap = buildSnap(sources, meta);
+  if (!snap) throw new Error('Не вдалося прочитати списки підписників/підписок.');
+  const dup = S.snaps.find(s => s.hash === snap.hash);
+  if (dup) { toast('Такий знімок уже є (' + fmtDay(dup.date) + '), нічого не змінилось.'); return null; }
+  const acc = S.snaps.find(s => s.account)?.account;
+  if (acc && snap.account && acc !== snap.account &&
+      !confirm('Цей експорт від акаунта @' + snap.account + ', а попередні — від @' + acc + '. Все одно додати?')) return null;
+  S.snaps.push(snap); sortSnaps();
+  await DB.put(snap);
+  return snap;
+}
+
+async function importFiles(list) {
+  if (S.demo) exitDemo(true);
+  const files = [...list];
+  const zips = files.filter(f => /\.zip$/i.test(f.name));
+  const jsons = files.filter(f => /\.json$/i.test(f.name));
+  if (!zips.length && !jsons.length) { toast('Потрібен ZIP-архів експорту або JSON-файли з нього.'); return; }
+  let added = null;
+  try {
+    for (const z of zips) added = (await addSnapshot(await readZip(z))) || added;
+    if (jsons.length) added = (await addSnapshot(await readJsonFiles(jsons))) || added;
+  } catch (err) { toast(err.message || String(err), 6000); render(); return; }
+  if (added) {
+    toast('Додано знімок від ' + fmtDay(added.date) + ': ' + nf.format(keys(added.followers).length) + ' підписників, ' + nf.format(keys(added.following).length) + ' підписок' + (added.partial ? ' (неповний експорт)' : ''), 5000);
+    S.tab = 'overview'; S.cmpFrom = S.cmpTo = null;
+  }
+  render();
+}
+
+/* ---------- analysis ---------- */
+function pairRenames(lost, gained, aMap, bMap) {
+  const byT = new Map();
+  for (const u of gained) { const t = bMap[u]; if (t) byT.set(t, byT.has(t) ? null : u); }
+  const renames = [], lostLeft = [], gone = new Set();
+  for (const u of lost) {
+    const t = aMap[u], to = t && byT.get(t);
+    if (to) { renames.push({from: u, to, t}); gone.add(to); byT.delete(t); } else lostLeft.push(u);
+  }
+  return {renames, lost: lostLeft, gained: gained.filter(u => !gone.has(u))};
+}
+function diff(a, b) {
+  const f = pairRenames(minus(a.followers, b.followers), minus(b.followers, a.followers), a.followers, b.followers);
+  const g = pairRenames(minus(a.following, b.following), minus(b.following, a.following), a.following, b.following);
+  const ren = new Map();
+  for (const r of [...f.renames, ...g.renames]) ren.set(r.from + '>' + r.to, r);
+  return {newFollowers: f.gained, lostFollowers: f.lost, newFollowing: g.gained, droppedFollowing: g.lost, renames: [...ren.values()]};
+}
+const rel = s => ({
+  notBack: keys(s.following).filter(u => !(u in s.followers)),
+  fans: keys(s.followers).filter(u => !(u in s.following)),
+  mutual: keys(s.following).filter(u => u in s.followers),
+});
+
+const SEGS = {
+  notBack: {label: 'Не підписані у відповідь', hint: 'Ти на них підписаний, а вони на тебе — ні.', get: s => rel(s).notBack.map(u => ({u, t: s.following[u]})), meta: t => t ? 'ти стежиш з ' + fmtTs(t) : ''},
+  fans: {label: 'Ти не підписаний у відповідь', hint: 'Вони на тебе підписані, а ти на них — ні.', get: s => rel(s).fans.map(u => ({u, t: s.followers[u]})), meta: t => t ? 'підписка на тебе з ' + fmtTs(t) : ''},
+  mutual: {label: 'Взаємні', hint: 'Підписані одне на одного.', get: s => rel(s).mutual.map(u => ({u, t: s.followers[u]})), meta: t => t ? 'підписка на тебе з ' + fmtTs(t) : ''},
+  followers: {label: 'Усі підписники', get: s => keys(s.followers).map(u => ({u, t: s.followers[u]})), meta: t => t ? 'з ' + fmtTs(t) : ''},
+  following: {label: 'Усі підписки', get: s => keys(s.following).map(u => ({u, t: s.following[u]})), meta: t => t ? 'з ' + fmtTs(t) : ''},
+  pending: {label: 'Надіслані запити', hint: 'Запити до приватних акаунтів, які ще не прийняли.', get: s => keys(s.pending || {}).map(u => ({u, t: s.pending[u]})), meta: t => t ? 'запит від ' + fmtTs(t) : '', optional: true},
+  unfollowedByMe: {label: 'Ти нещодавно відписався', hint: 'Список Instagram «нещодавно скасовані підписки» з експорту.', get: s => keys(s.unfollowedByMe || {}).map(u => ({u, t: s.unfollowedByMe[u]})), meta: t => t ? fmtTs(t) : '', optional: true},
+};
+
+/* ---------- rendering helpers ---------- */
+const LIMIT = 1500;
+function rows(items, metaFn, tagFn) {
+  if (!items.length) return '<div class="empty">Нікого</div>';
+  const shown = items.slice(0, LIMIT);
+  return '<ul class="users">' + shown.map(it => {
+    const u = it.u;
+    return '<li><span class="av">' + esc((u.replace(/[^a-z0-9]/g, '')[0] || u[0]).toUpperCase()) + '</span>' +
+      '<div class="who"><a href="https://www.instagram.com/' + encodeURIComponent(u) + '/" target="_blank" rel="noopener noreferrer">@' + esc(u) + '</a>' +
+      (metaFn ? '<span class="meta">' + esc(metaFn(it.t, it) || '') + '</span>' : '') + '</div>' +
+      (tagFn ? tagFn(it) : '') + '</li>';
+  }).join('') + '</ul>' + (items.length > LIMIT ? '<p class="muted">Показано ' + nf.format(LIMIT) + ' з ' + nf.format(items.length) + '. Звузь пошуком.</p>' : '');
+}
+const delta = n => n ? '<span class="delta ' + (n > 0 ? 'pos' : 'neg') + '">' + (n > 0 ? '+' : '−') + nf.format(Math.abs(n)) + '</span>' : '';
+const byNew = (a, b) => (b.t || 0) - (a.t || 0) || a.u.localeCompare(b.u);
+function sortItems(items, how) {
+  if (how === 'old') return items.sort((a, b) => (a.t || Infinity) - (b.t || Infinity) || a.u.localeCompare(b.u));
+  if (how === 'az') return items.sort((a, b) => a.u.localeCompare(b.u));
+  return items.sort(byNew);
+}
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+let toastTimer;
+function toast(msg, ms = 3500) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms);
+}
+
+/* ---------- views ---------- */
+const TABS = [['overview', 'Огляд'], ['lists', 'Списки'], ['changes', 'Зміни'], ['history', 'Історія'], ['snaps', 'Знімки']];
+
+function render() {
+  $('#banner').innerHTML = S.demo ? '<div class="banner"><span>Демо-режим: дані вигадані й нікуди не зберігаються.</span><button class="btn small" data-action="exitDemo">Вийти з демо</button></div>' : '';
+  const s = latest();
+  $('#sub').textContent = s ? (s.account ? '@' + s.account + ' · ' : '') + 'останній знімок ' + fmtDay(s.date) + ' · знімків: ' + S.snaps.length : 'Підписники й підписки за знімками експорту';
+  if (!s) { $('#tabs').innerHTML = ''; $('#main').innerHTML = emptyView(); return; }
+  $('#tabs').innerHTML = TABS.map(([k, l]) => '<button data-tab="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + l + '</button>').join('');
+  $('#main').innerHTML = ({overview: overviewView, lists: listsView, changes: changesView, history: historyView, snaps: snapsView})[S.tab]();
+  if (S.tab === 'lists') renderListBody();
+  if (S.tab === 'history') renderHistoryBody();
+}
+
+const HOWTO = `<ol class="steps">
+<li>Instagram → профіль → ☰ → <b>Центр акаунтів</b> → <b>Ваша інформація та дозволи</b> → <b>Завантажити вашу інформацію</b>.</li>
+<li>Вибери свій акаунт і <b>«Частину вашої інформації»</b> → відміть лише <b>«Підписники та підписки»</b>.</li>
+<li>«Завантажити на пристрій» → діапазон <b>«За весь час»</b>, формат <b>JSON</b> (не HTML).</li>
+<li>Коли Instagram надішле сповіщення, що файл готовий, завантаж ZIP і перетягни його сюди. Розпаковувати не треба.</li>
+<li>Повторюй, скажімо, раз на тиждень: кожен новий експорт — новий знімок, а різниця між знімками — це підписки й відписки.</li>
+</ol><p class="muted" style="font-size:13px">Назви пунктів меню можуть трохи відрізнятись залежно від версії застосунку.</p>`;
+
+function emptyView() {
+  return `<div class="drop"><h2>Перетягни сюди ZIP з експортом Instagram</h2>
+<p class="muted">або <button class="btn primary" data-action="pick">вибери файл</button> &nbsp; <button class="btn" data-action="demo">подивитись на демо-даних</button></p>
+${HOWTO}
+<p class="muted" style="margin-top:18px">Маєш резервну копію? <button class="btn small" data-action="importBackup">Відновити з копії</button></p></div>`;
+}
+
+function overviewView() {
+  const s = latest(), p = prevSnap(), r = rel(s), pr = p && rel(p);
+  const card = (seg, n, label, d) => `<button class="stat" data-seg="${seg}"><div class="n">${nf.format(n)}${p ? delta(d) : ''}</div><div class="l">${label}</div></button>`;
+  let h = '<div class="stats">' +
+    card('followers', keys(s.followers).length, 'Підписники', p && keys(s.followers).length - keys(p.followers).length) +
+    card('following', keys(s.following).length, 'Підписки', p && keys(s.following).length - keys(p.following).length) +
+    card('mutual', r.mutual.length, 'Взаємні', p && r.mutual.length - pr.mutual.length) +
+    card('notBack', r.notBack.length, 'Не підписані у відповідь', p && r.notBack.length - pr.notBack.length) +
+    card('fans', r.fans.length, 'Ти не підписаний у відповідь', p && r.fans.length - pr.fans.length) +
+    '</div>';
+  if (s.partial) h += '<div class="note">В останньому експорті є лише один зі списків (підписники або підписки), тому частина цифр неповна.</div>';
+  if (p) {
+    const d = diff(p, s);
+    h += `<h2>Що змінилось з ${fmtDay(p.date)}</h2><div class="grid2">` +
+      miniGroup('Нові підписники', 'pos', d.newFollowers.map(u => ({u, t: s.followers[u]})), t => t ? 'підписка з ' + fmtTs(t) : '') +
+      miniGroup('Відписались від тебе', 'neg', d.lostFollowers.map(u => ({u, t: p.followers[u]})), (t, it) => (it.u in s.following ? 'ти досі на них підписаний' : '')) +
+      miniGroup('Ти підписався', 'acc', d.newFollowing.map(u => ({u, t: s.following[u]})), t => t ? fmtTs(t) : '') +
+      miniGroup('Ти відписався', '', d.droppedFollowing.map(u => ({u, t: p.following[u]})), null) +
+      '</div>';
+    if (d.renames.length) h += '<h2>Ймовірно змінили нікнейм</h2><div class="card">' + renameRows(d.renames) + '</div>';
+  } else {
+    h += '<div class="note">Це перший знімок — точка відліку. Хто відписався, стане видно, коли додаси наступний експорт (наприклад, через тиждень).</div>';
+  }
+  const recentFrom = new Date(s.date + 'T12:00:00').getTime() / 1000 - 30 * 86400;
+  const recent = keys(s.followers).filter(u => s.followers[u] >= recentFrom).map(u => ({u, t: s.followers[u]})).sort(byNew);
+  h += `<h2>Підписались за 30 днів до знімка <span class="pill">${recent.length}</span></h2><p class="hint">За датами підписки, які Instagram віддає в експорті. Працює навіть з одним знімком.</p><div class="card">${rows(recent.slice(0, 12), t => fmtTs(t), it => it.u in s.following ? '<span class="tag pill">взаємно</span>' : '')}${recent.length > 12 ? '<button class="btn small more" data-seg="followers">Усі підписники →</button>' : ''}</div>`;
+  return h;
+}
+
+function miniGroup(title, cls, items, metaFn) {
+  items.sort(byNew);
+  return `<div class="card"><h3>${title} <span class="pill ${cls}">${items.length}</span></h3>${rows(items.slice(0, 8), metaFn)}${items.length > 8 ? '<button class="btn small more" data-tab="changes">Показати всіх →</button>' : ''}</div>`;
+}
+const renameRows = list => '<ul class="users">' + list.map(r => `<li><span class="av">↻</span><div class="who"><span><span class="muted">@${esc(r.from)}</span> → <a href="https://www.instagram.com/${encodeURIComponent(r.to)}/" target="_blank" rel="noopener noreferrer">@${esc(r.to)}</a></span><span class="meta">збігається дата підписки: ${fmtTs(r.t)}</span></div></li>`).join('') + '</ul>';
+
+function listsView() {
+  const s = latest();
+  const segs = Object.entries(SEGS).filter(([k, d]) => !d.optional || d.get(s).length);
+  if (!SEGS[S.seg] || !segs.some(([k]) => k === S.seg)) S.seg = 'notBack';
+  return `<div class="segs">${segs.map(([k, d]) => `<button data-seg="${k}" class="${S.seg === k ? 'on' : ''}">${d.label}<span class="c">${nf.format(d.get(s).length)}</span></button>`).join('')}</div>
+<p class="hint">${SEGS[S.seg].hint || ''}</p>
+<div class="toolbar"><input type="search" id="q" placeholder="Пошук за ніком" value="${esc(S.q)}">
+<select id="sort"><option value="new">Новіші спершу</option><option value="old">Старіші спершу</option><option value="az">За алфавітом</option></select>
+<button class="btn small" data-action="copyList">Копіювати ніки</button><button class="btn small" data-action="csvList">CSV</button></div>
+<div class="card" id="listBody"></div>`;
+}
+function currentListItems() {
+  const s = latest(), q = S.q.trim().toLowerCase().replace(/^@/, '');
+  let items = SEGS[S.seg].get(s);
+  if (q) items = items.filter(it => it.u.includes(q));
+  return sortItems(items, S.sort);
+}
+function renderListBody() {
+  $('#sort').value = S.sort;
+  const s = latest(), items = currentListItems();
+  const tag = S.seg === 'followers' ? it => it.u in s.following ? '<span class="tag pill">взаємно</span>' : ''
+    : S.seg === 'following' ? it => it.u in s.followers ? '<span class="tag pill">взаємно</span>' : '<span class="tag pill neg">не у відповідь</span>' : null;
+  $('#listBody').innerHTML = (S.q ? '<p class="muted" style="margin-top:0">Знайдено: ' + nf.format(items.length) + '</p>' : '') + rows(items, SEGS[S.seg].meta, tag);
+}
+
+function snapOptions(sel) {
+  return S.snaps.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${fmtDay(s.date)}</option>`).join('');
+}
+function changesView() {
+  if (S.snaps.length < 2) return '<div class="note">Для порівняння потрібно щонайменше два знімки. Додай наступний експорт пізніше.</div>';
+  if (!S.snaps.some(s => s.id === S.cmpFrom)) S.cmpFrom = prevSnap().id;
+  if (!S.snaps.some(s => s.id === S.cmpTo)) S.cmpTo = latest().id;
+  let a = S.snaps.find(s => s.id === S.cmpFrom), b = S.snaps.find(s => s.id === S.cmpTo);
+  let h = `<div class="cmp"><span>Порівняти</span><select id="cmpFrom">${snapOptions(a.id)}</select><span>→</span><select id="cmpTo">${snapOptions(b.id)}</select></div>`;
+  if (a === b) return h + '<div class="note">Вибери два різні знімки.</div>';
+  if (a.date > b.date) [a, b] = [b, a];
+  const d = diff(a, b);
+  const g = (title, cls, items, metaFn, note) => `<div class="card"><h3>${title} <span class="pill ${cls}">${items.length}</span></h3>${note ? '<p class="hint">' + note + '</p>' : ''}${rows(items.sort(byNew), metaFn)}</div>`;
+  h += '<div class="grid2">' +
+    g('Нові підписники', 'pos', d.newFollowers.map(u => ({u, t: b.followers[u]})), t => t ? 'підписка з ' + fmtTs(t) : '') +
+    g('Відписались від тебе', 'neg', d.lostFollowers.map(u => ({u, t: a.followers[u]})), (t, it) => (t ? 'були підписані з ' + fmtTs(t) : '') + (it.u in b.following ? ' · ти досі на них підписаний' : ''),
+      'Сюди потрапляють і ті, хто видалив/деактивував акаунт, заблокував тебе або кого ти прибрав з підписників.') +
+    g('Ти підписався', 'acc', d.newFollowing.map(u => ({u, t: b.following[u]})), t => t ? fmtTs(t) : '') +
+    g('Ти відписався', '', d.droppedFollowing.map(u => ({u, t: a.following[u]})), t => t ? 'стежив з ' + fmtTs(t) : '') +
+    '</div>';
+  if (d.renames.length) h += '<h2>Ймовірно змінили нікнейм</h2><div class="card">' + renameRows(d.renames) + '</div>';
+  return h;
+}
+
+const HTYPES = {all: 'Усі', nf: '+ підписники', lf: '− підписники', ng: '+ підписки', dg: '− підписки', rn: 'Нікнейми'};
+function allEvents() {
+  const ev = [];
+  for (let i = 1; i < S.snaps.length; i++) {
+    const a = S.snaps[i - 1], b = S.snaps[i], d = diff(a, b);
+    d.newFollowers.forEach(u => ev.push({date: b.date, from: a.date, type: 'nf', u}));
+    d.lostFollowers.forEach(u => ev.push({date: b.date, from: a.date, type: 'lf', u}));
+    d.newFollowing.forEach(u => ev.push({date: b.date, from: a.date, type: 'ng', u}));
+    d.droppedFollowing.forEach(u => ev.push({date: b.date, from: a.date, type: 'dg', u}));
+    d.renames.forEach(r => ev.push({date: b.date, from: a.date, type: 'rn', u: r.to, old: r.from}));
+  }
+  return ev.reverse();
+}
+function historyView() {
+  if (S.snaps.length < 2) return '<div class="note">Історія з’явиться після другого знімка.</div>';
+  return `<div class="segs">${Object.entries(HTYPES).map(([k, l]) => `<button data-htype="${k}" class="${S.hType === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+<div class="toolbar"><input type="search" id="hq" placeholder="Пошук за ніком — побачиш усю історію акаунта" value="${esc(S.hq)}"></div><div id="histBody"></div>`;
+}
+const EV = {nf: ['pos', 'підписався(-лась) на тебе'], lf: ['neg', 'відписався(-лась) від тебе'], ng: ['acc', 'ти підписався'], dg: ['', 'ти відписався'], rn: ['', 'змінив(-ла) нік']};
+function renderHistoryBody() {
+  const q = S.hq.trim().toLowerCase().replace(/^@/, '');
+  const ev = allEvents().filter(e => (S.hType === 'all' || e.type === S.hType) && (!q || e.u.includes(q) || (e.old || '').includes(q)));
+  if (!ev.length) { $('#histBody').innerHTML = '<div class="card"><div class="empty">Подій немає</div></div>'; return; }
+  const groups = [];
+  for (const e of ev) { const last = groups[groups.length - 1]; if (last && last.date === e.date) last.items.push(e); else groups.push({date: e.date, from: e.from, items: [e]}); }
+  let shown = 0;
+  $('#histBody').innerHTML = groups.map(g => {
+    if (shown > LIMIT) return '';
+    const items = g.items.slice(0, LIMIT - shown); shown += items.length;
+    return `<h2>${fmtDay(g.from)} → ${fmtDay(g.date)} <span class="pill">${g.items.length}</span></h2><div class="card"><ul class="users">${items.map(e =>
+      `<li><span class="av">${esc(e.u[0].toUpperCase())}</span><div class="who"><a href="https://www.instagram.com/${encodeURIComponent(e.u)}/" target="_blank" rel="noopener noreferrer">@${esc(e.u)}</a>${e.old ? '<span class="meta">раніше @' + esc(e.old) + '</span>' : ''}</div><span class="tag pill ${EV[e.type][0]}">${EV[e.type][1]}</span></li>`).join('')}</ul></div>`;
+  }).join('');
+}
+
+function snapsView() {
+  const list = [...S.snaps].reverse();
+  return `<div class="card tablewrap"><table><thead><tr><th>Дата знімка</th><th>Підписники</th><th>Підписки</th><th>Взаємні</th><th>Джерело</th><th></th></tr></thead><tbody>${list.map(s => {
+    const i = S.snaps.indexOf(s), p = S.snaps[i - 1];
+    const fl = keys(s.followers).length, fg = keys(s.following).length;
+    return `<tr><td><input type="date" value="${s.date}" data-date="${s.id}" ${S.demo ? 'disabled' : ''}></td>
+<td class="num">${nf.format(fl)}${p ? delta(fl - keys(p.followers).length) : ''}</td>
+<td class="num">${nf.format(fg)}${p ? delta(fg - keys(p.following).length) : ''}</td>
+<td class="num">${nf.format(rel(s).mutual.length)}</td>
+<td class="muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.source)}">${esc(s.source || '—')}${s.partial ? ' · неповний' : ''}</td>
+<td><button class="btn small danger" data-del="${s.id}" ${S.demo ? 'disabled' : ''}>Видалити</button></td></tr>`;
+  }).join('')}</tbody></table></div>
+<p class="hint" style="margin-top:8px">Дата береться з назви архіву. Якщо вона неправильна — виправ її тут, від цього залежить порядок знімків.</p>
+<h2>Резервна копія</h2>
+<p class="muted">Дані живуть лише в цьому браузері. Якщо почистиш дані сайтів або перейдеш в інший браузер — вони зникнуть. Зберігай копію час від часу.</p>
+<div class="toolbar"><button class="btn" data-action="exportBackup" ${S.demo ? 'disabled' : ''}>Зберегти копію (JSON)</button><button class="btn" data-action="importBackup">Відновити з копії</button></div>
+<h2>Як зробити новий експорт</h2><div class="card">${HOWTO}</div>`;
+}
+
+/* ---------- demo ---------- */
+function makeDemo() {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const A = ['olena', 'max', 'kyiv', 'coffee', 'art', 'travel', 'dmytro', 'sasha', 'lviv', 'photo', 'iryna', 'andrii', 'studio', 'daily', 'nastia', 'vlad', 'odesa', 'design', 'marta', 'roman', 'books', 'sea', 'oksana', 'taras', 'bakery'];
+  const B = ['_ua', '.k', '2024', '_photo', '.life', '_official', '.v', '88', '_art', '.studio', '_daily', '.kyiv', '_m', '.home', '777'];
+  const used = new Set();
+  const name = () => { let n; do n = A[rnd() * A.length | 0] + B[rnd() * B.length | 0] + (rnd() < .3 ? (rnd() * 99 | 0) : ''); while (used.has(n)); used.add(n); return n; };
+  const now = Date.now() / 1000, day = 86400;
+  const f = {}, g = {};
+  for (let i = 0; i < 140; i++) { const u = name(), t = now - 60 * day - rnd() * 1000 * day; f[u] = t | 0; g[u] = (t + rnd() * 5 * day) | 0; }
+  for (let i = 0; i < 90; i++) f[name()] = (now - 35 * day - rnd() * 900 * day) | 0;
+  for (let i = 0; i < 55; i++) g[name()] = (now - 35 * day - rnd() * 900 * day) | 0;
+  const snaps = [];
+  const mk = (daysAgo, fol, fing) => {
+    const d = new Date(Date.now() - daysAgo * day * 1000);
+    const s = {id: 'demo' + daysAgo, importedAt: snaps.length, date: isoOf(d), account: 'demo.account', source: 'instagram-demo.account-' + isoOf(d) + '.zip', followers: {...fol}, following: {...fing}, pending: {}, unfollowedByMe: {}};
+    s.hash = hashSnap(s); snaps.push(s);
+  };
+  mk(28, f, g);
+  for (const [ago, nf_, lf, ng, dg] of [[14, 9, 4, 3, 2], [0, 7, 3, 4, 3]]) {
+    const ts = () => (now - ago * day - rnd() * 13 * day) | 0;
+    for (let i = 0; i < nf_; i++) f[name()] = ts();
+    const fk = keys(f);
+    for (let i = 0; i < lf; i++) delete f[fk[rnd() * fk.length | 0]];
+    for (let i = 0; i < ng; i++) g[name()] = ts();
+    const gk = keys(g);
+    for (let i = 0; i < dg; i++) delete g[gk[rnd() * gk.length | 0]];
+    if (ago === 0) { const old = keys(f).find(u => u in g); const nu = name(); f[nu] = f[old]; g[nu] = g[old]; delete f[old]; delete g[old]; }
+    mk(ago, f, g);
+  }
+  snaps[snaps.length - 1].pending = {[name()]: (now - 3 * day) | 0};
+  return snaps;
+}
+function enterDemo() { S.saved = S.snaps; S.snaps = makeDemo(); S.demo = true; S.tab = 'overview'; S.cmpFrom = S.cmpTo = null; render(); }
+function exitDemo(silent) { S.snaps = S.saved; S.saved = []; S.demo = false; S.tab = 'overview'; S.cmpFrom = S.cmpTo = null; if (!silent) render(); }
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-action],[data-tab],[data-seg],[data-del],[data-htype]');
+  if (!t) return;
+  if (t.dataset.tab) { S.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.seg) { S.seg = t.dataset.seg; S.tab = 'lists'; S.q = ''; render(); return; }
+  if (t.dataset.htype) { S.hType = t.dataset.htype; render(); return; }
+  if (t.dataset.del) {
+    const s = S.snaps.find(x => x.id === t.dataset.del);
+    if (s && confirm('Видалити знімок від ' + fmtDay(s.date) + '? Це не можна скасувати (якщо немає резервної копії).')) {
+      S.snaps = S.snaps.filter(x => x !== s); await DB.del(s.id); render();
+    }
+    return;
+  }
+  switch (t.dataset.action) {
+    case 'pick': $('#file').click(); break;
+    case 'demo': enterDemo(); break;
+    case 'exitDemo': exitDemo(); break;
+    case 'copyList': {
+      const txt = currentListItems().map(i => i.u).join('\n');
+      try { await navigator.clipboard.writeText(txt); toast('Скопійовано: ' + currentListItems().length); } catch { toast('Не вдалося скопіювати'); }
+      break;
+    }
+    case 'csvList': {
+      const lines = ['username,url,date'].concat(currentListItems().map(i => i.u + ',https://www.instagram.com/' + i.u + '/,' + (i.t ? new Date(i.t * 1000).toISOString().slice(0, 10) : '')));
+      download('instagram-' + S.seg + '-' + latest().date + '.csv', lines.join('\n'), 'text/csv');
+      break;
+    }
+    case 'exportBackup':
+      download('follow-ledger-backup-' + isoOf(new Date()) + '.json', JSON.stringify({app: 'follow-ledger', version: 1, snaps: S.snaps}), 'application/json');
+      break;
+    case 'importBackup': $('#backupFile').click(); break;
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { S.q = e.target.value; renderListBody(); }
+  if (e.target.id === 'hq') { S.hq = e.target.value; renderHistoryBody(); }
+});
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.id === 'sort') { S.sort = el.value; renderListBody(); }
+  if (el.id === 'cmpFrom') { S.cmpFrom = el.value; render(); }
+  if (el.id === 'cmpTo') { S.cmpTo = el.value; render(); }
+  if (el.dataset.date && el.value) {
+    const s = S.snaps.find(x => x.id === el.dataset.date);
+    if (s) { s.date = el.value; sortSnaps(); await DB.put(s); render(); }
+  }
+  if (el.id === 'file' && el.files.length) { await importFiles(el.files); el.value = ''; }
+  if (el.id === 'backupFile' && el.files.length) {
+    try {
+      const data = JSON.parse(await el.files[0].text());
+      if (!['follow-ledger', 'ig-tracker'].includes(data.app) || !Array.isArray(data.snaps)) throw new Error();
+      if (S.demo) exitDemo(true);
+      let n = 0;
+      for (const s of data.snaps) {
+        if (!s.id || !s.followers || !s.following || S.snaps.some(x => x.id === s.id || x.hash === s.hash)) continue;
+        S.snaps.push(s); await DB.put(s); n++;
+      }
+      sortSnaps(); toast('Відновлено знімків: ' + n); render();
+    } catch { toast('Це не схоже на резервну копію цього інструмента'); }
+    el.value = '';
+  }
+});
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('#overlay').classList.add('on'); });
+window.addEventListener('dragleave', e => { if (--dragDepth <= 0) { dragDepth = 0; $('#overlay').classList.remove('on'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#overlay').classList.remove('on'); if (e.dataTransfer.files.length) importFiles(e.dataTransfer.files); });
+
+(async () => {
+  await DB.open();
+  S.snaps = await DB.all(); sortSnaps();
+  render();
+  if (!DB.db) toast('Браузер не дає зберігати дані для цієї сторінки — знімки зникнуть після закриття. Відкрий файл у Chrome або Firefox.', 8000);
+})();
+</script>
+</body>
+</html>
